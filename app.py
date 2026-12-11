@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from datetime import date, timedelta
 
 import pandas as pd
@@ -7,13 +8,40 @@ import requests
 import streamlit as st
 from dotenv import load_dotenv
 
-load_dotenv()
-st.set_page_config(page_title="WeSell | تحليل الحملات", page_icon="📊", layout="wide")
+# Load local .env (used on your computer)
+APP_DIR = Path(__file__).resolve().parent
+load_dotenv(APP_DIR / ".env")
 
-BASE_URL = os.getenv("WESELL_BASE_URL", "https://khaled22.wesell.world").rstrip("/")
-TOKEN = os.getenv("WESELL_API_TOKEN", "").strip()
-HEADERS = {"Authorization": f"Bearer {TOKEN}", "Accept": "application/json"}
+st.set_page_config(
+    page_title="WeSell | تحليل الحملات",
+    page_icon="📊",
+    layout="wide"
+)
 
+# Read Streamlit Community Cloud Secrets when available.
+# If Secrets are not configured (local run), fall back to the local .env.
+try:
+    cloud_base_url = st.secrets.get("WESELL_BASE_URL", "")
+    cloud_token = st.secrets.get("WESELL_API_TOKEN", "")
+except Exception:
+    cloud_base_url = ""
+    cloud_token = ""
+
+BASE_URL = str(
+    cloud_base_url or os.getenv(
+        "WESELL_BASE_URL",
+        "https://khaled22.wesell.world"
+    )
+).strip().rstrip("/")
+
+TOKEN = str(
+    cloud_token or os.getenv("WESELL_API_TOKEN", "")
+).strip()
+
+HEADERS = {
+    "Authorization": f"Bearer {TOKEN}",
+    "Accept": "application/json"
+}
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
@@ -103,7 +131,7 @@ with st.sidebar:
     refresh = st.button("🔄 تحديث البيانات", use_container_width=True)
 
 if not TOKEN:
-    st.error("لم يتم العثور على WESELL_API_TOKEN. أنشئ ملف .env بجانب app.py.")
+    st.error("لم يتم العثور على WESELL_API_TOKEN. أضفه في Streamlit Cloud → Settings → Secrets، أو في ملف .env بجانب app.py عند التشغيل المحلي.")
     st.stop()
 if start > end:
     st.error("تاريخ البداية يجب ألا يتجاوز تاريخ النهاية.")
